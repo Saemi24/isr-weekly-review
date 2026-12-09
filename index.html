@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ISR Weekly Review Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+:root{
+  --bg:#0f1117;--surface:#181c26;--border:#2a3047;
+  --accent:#4f8ef7;--green:#36d9a0;--orange:#f7a84f;--red:#e05c6e;--purple:#a78bfa;--teal:#22d3ee;--pink:#f472b6;
+  --text:#e8ecf4;--muted:#7a85a0;
+  --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:13px 28px;
+  background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.logo{font-size:17px;font-weight:800;letter-spacing:-.5px;}
+.logo .s{color:var(--accent);}
+.logo .h{color:var(--text);}
+.topbar-center{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:9px;}
+.vt{font-size:12px;font-weight:600;padding:6px 16px;border-radius:7px;border:none;
+  cursor:pointer;background:transparent;color:var(--muted);transition:all .2s;font-family:var(--font);}
+.vt.active{background:var(--accent);color:#fff;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.sync-lbl{font-size:11px;color:var(--muted);}
+.refresh-btn{display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:7px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);
+  font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .2s;}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent);}
+.spin{animation:spin 1s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sdot{width:7px;height:7px;border-radius:50%;}
+.sdot.live{background:var(--green);box-shadow:0 0 0 3px rgba(54,217,160,.2);animation:pulse 2s infinite;}
+.sdot.err{background:var(--red);}
+.sdot.loading{background:var(--orange);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.stxt{font-size:11px;font-weight:600;}
+.stxt.live{color:var(--green);}
+.stxt.err{color:var(--red);}
+.stxt.loading{color:var(--orange);}
+
+/* MAIN */
+.main{padding:20px 28px;display:flex;flex-direction:column;gap:18px;}
+.sec-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:10px;}
+
+/* KPI ROWS */
+.kpi-row{display:grid;gap:12px;}
+.kpi-row.cols5{grid-template-columns:repeat(5,1fr);}
+.kpi-row.cols4{grid-template-columns:repeat(4,1fr);}
+.kpi-row.cols3{grid-template-columns:repeat(3,1fr);}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:15px 18px;position:relative;overflow:hidden;cursor:pointer;transition:all .2s;}
+.kpi:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,0,0,.3);}
+.kpi-bar{position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;}
+.kpi-lbl{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;}
+.kpi-val{font-size:26px;font-weight:800;font-family:var(--mono);line-height:1;margin-bottom:5px;}
+.kpi-sub{font-size:10px;color:var(--muted);}
+.kpi-hint{font-size:10px;color:var(--accent);margin-top:5px;opacity:.6;}
+
+/* DIVIDER LABEL */
+.divider{display:flex;align-items:center;gap:10px;margin:2px 0;}
+.divider-line{flex:1;height:1px;background:var(--border);}
+.divider-text{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);}
+
+/* TEAM CARDS */
+.team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.tcard{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden;transition:border-color .2s;}
+.tcard:hover{border-color:rgba(79,142,247,.4);}
+.tcard-head{padding:14px 18px;display:flex;align-items:center;gap:12px;}
+.tav{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0;}
+.tname{font-size:14px;font-weight:800;}
+.tsub{font-size:11px;color:var(--muted);margin-top:2px;}
+.tstats{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--border);}
+.ts{padding:10px 8px;text-align:center;border-right:1px solid var(--border);}
+.ts:last-child{border-right:none;}
+.ts-val{font-family:var(--mono);font-size:15px;font-weight:700;}
+.ts-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+.treps{padding:10px 16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;}
+.rchip{display:inline-flex;align-items:center;gap:5px;background:var(--bg);
+  border:1px solid var(--border);border-radius:14px;padding:3px 10px;
+  font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;}
+.rchip:hover{border-color:var(--accent);color:var(--accent);}
+.rcdot{width:5px;height:5px;border-radius:50%;}
+
+/* MID ROW */
+.mid-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.bot-row{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.panel-title{font-size:13px;font-weight:700;}
+
+/* TABLE */
+.dtable{width:100%;border-collapse:collapse;}
+.dtable th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+  color:var(--muted);padding:0 0 8px;text-align:left;}
+.dtable td{font-size:12px;padding:8px 0;border-top:1px solid var(--border);vertical-align:middle;}
+.dtable tr{cursor:pointer;transition:background .1s;}
+.dtable tr:hover td{background:rgba(79,142,247,.05);}
+.av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;
+  justify-content:center;font-size:10px;font-weight:700;margin-right:6px;}
+.mono{font-family:var(--mono);font-weight:600;}
+.tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;display:inline-block;}
+.tag-g{background:rgba(54,217,160,.15);color:var(--green);}
+.tag-o{background:rgba(247,168,79,.15);color:var(--orange);}
+.tag-r{background:rgba(224,92,110,.15);color:var(--red);}
+.tag-b{background:rgba(79,142,247,.15);color:var(--accent);}
+.tag-p{background:rgba(167,139,250,.15);color:var(--purple);}
+
+/* BARS */
+.bar-chart{display:flex;flex-direction:column;gap:8px;}
+.bar-row{display:flex;align-items:center;gap:8px;cursor:pointer;
+  padding:3px 5px;border-radius:5px;transition:background .15s;}
+.bar-row:hover{background:rgba(79,142,247,.08);}
+.bar-lbl{font-size:11px;color:var(--muted);width:90px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bar-track{flex:1;height:7px;background:var(--bg);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .8s ease;}
+.bar-num{font-size:11px;font-family:var(--mono);font-weight:600;width:34px;text-align:right;}
+
+/* FUNNEL */
+.funnel{display:flex;flex-direction:column;gap:4px;}
+.f-step{display:flex;align-items:center;gap:9px;background:var(--bg);border-radius:7px;
+  padding:8px 11px;cursor:pointer;transition:all .2s;border:1px solid transparent;}
+.f-step:hover{border-color:var(--accent);background:rgba(79,142,247,.06);transform:translateX(2px);}
+.f-arr{font-size:10px;color:var(--accent);opacity:0;transition:opacity .2s;margin-left:2px;}
+.f-step:hover .f-arr{opacity:1;}
+.f-icon{font-size:15px;flex-shrink:0;}
+.f-info{flex:1;}
+.f-name{font-size:12px;font-weight:600;}
+.f-sub{font-size:10px;color:var(--muted);margin-top:1px;}
+.f-num{font-family:var(--mono);font-size:17px;font-weight:700;}
+.f-conv{font-size:10px;color:var(--muted);padding-left:12px;margin:-1px 0;}
+
+/* MTG LIST */
+.mtg-list{display:flex;flex-direction:column;overflow-y:auto;max-height:280px;}
+.mtg-list::-webkit-scrollbar{width:3px;}
+.mtg-list::-webkit-scrollbar-thumb{background:var(--border);}
+.mtg-item{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--border);}
+.mtg-item:last-child{border-bottom:none;}
+.mtg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.mtg-body{flex:1;}
+.mtg-title{font-size:12px;font-weight:600;}
+.mtg-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* ALERTS */
+.alerts{display:flex;flex-direction:column;gap:8px;}
+.alert{display:flex;gap:9px;background:var(--bg);border-radius:8px;padding:10px 12px;border-left:3px solid var(--border);}
+.alert.warn{border-left-color:var(--orange);}
+.alert.danger{border-left-color:var(--red);}
+.alert.ok{border-left-color:var(--green);}
+.alert-body{font-size:12px;line-height:1.5;}
+.alert-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* EMPTY */
+.empty{text-align:center;padding:28px;color:var(--muted);}
+.empty .big{font-size:26px;margin-bottom:6px;}
+.empty p{font-size:13px;}
+
+/* DRAWER */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;
+  opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(3px);}
+.overlay.open{opacity:1;pointer-events:all;}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:780px;max-width:96vw;
+  background:var(--surface);border-left:1px solid var(--border);z-index:201;
+  display:flex;flex-direction:column;
+  transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.drawer.open{transform:translateX(0);}
+.dhead{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 22px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.dtitle{font-size:15px;font-weight:700;}
+.dclose{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);
+  background:var(--bg);color:var(--muted);font-size:17px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.dclose:hover{background:var(--red);color:#fff;border-color:var(--red);}
+.dfilters{display:flex;gap:7px;padding:11px 22px;border-bottom:1px solid var(--border);flex-wrap:wrap;flex-shrink:0;}
+.fpill{font-size:11px;font-weight:600;padding:4px 11px;border-radius:14px;
+  border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;transition:all .15s;}
+.fpill.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.fpill:hover:not(.active){border-color:var(--accent);color:var(--accent);}
+.dstats{display:flex;gap:14px;padding:11px 22px;border-bottom:1px solid var(--border);
+  background:var(--bg);flex-shrink:0;flex-wrap:wrap;}
+.dst{text-align:center;}
+.dst-val{font-family:var(--mono);font-size:17px;font-weight:700;}
+.dst-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+.dbody{flex:1;overflow-y:auto;padding:14px 22px;}
+.dbody::-webkit-scrollbar{width:4px;}
+.dbody::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.xtable{width:100%;border-collapse:collapse;}
+.xtable th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+  color:var(--muted);padding:8px 9px;text-align:left;
+  background:var(--bg);position:sticky;top:0;border-bottom:1px solid var(--border);}
+.xtable td{font-size:12px;padding:9px 9px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.xtable tr:last-child td{border-bottom:none;}
+.xtable tr:hover td{background:rgba(79,142,247,.05);}
+.obadge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;display:inline-block;white-space:nowrap;}
+.ob-set{background:rgba(79,142,247,.15);color:var(--accent);}
+.ob-completed{background:rgba(54,217,160,.15);color:var(--green);}
+.ob-noshow{background:rgba(224,92,110,.15);color:var(--red);}
+.ob-rescheduled{background:rgba(247,168,79,.15);color:var(--orange);}
+.ob-cancelled{background:rgba(122,133,160,.15);color:var(--muted);}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo"><span class="s">ISR</span><span class="h"> Weekly Review</span></div>
+  <div class="topbar-center" id="viewToggle">
+    <button class="vt active" onclick="switchView('all')">🌐 All Teams</button>
+    <button class="vt" onclick="switchView('Mriganav')">👤 Team Mriganav</button>
+    <button class="vt" onclick="switchView('Sameer')">👤 Team Sameer</button>
+    <button class="vt" onclick="switchView('Amrinder')">👤 Team Amrinder</button>
+  </div>
+  <div class="topbar-right">
+    <span class="sync-lbl" id="syncLbl"></span>
+    <button class="refresh-btn" onclick="init()"><span id="spinIco">↻</span> Refresh</button>
+    <div style="display:flex;align-items:center;gap:5px;">
+      <div class="sdot loading" id="sdot"></div>
+      <span class="stxt loading" id="stxt">Loading…</span>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="main" id="main">
+  <div class="empty"><div class="big">⏳</div><p>Connecting to Google Sheet…</p></div>
+</div>
+
+<!-- DRAWER -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><div class="dtitle" id="dtitle"></div><button class="dclose" onclick="closeDrawer()">✕</button></div>
+  <div class="dfilters" id="dfilters"></div>
+  <div class="dstats"   id="dstats"></div>
+  <div class="dbody"    id="dbody"></div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   CONFIG — real columns from your sheet
+   Col: 0=Date 1=Rep 2=Lead 3=Campaign
+        4=Calls 5=Emails 6=LinkedIn 7=Connects
+        8=MtgsBooked 9=MtgDate 10=ProspCo
+        11=ProspName 12=Desig 13=Outcome
+        14=Notes 15=Opps 16=TCV 17=SFDC_ID
+══════════════════════════════════════════ */
+// Published CSV — always fresh, bypasses caching
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRhseD7dh-T5I3pPkvy7Cxn8aHgfRq3YAlCgAC0fGbo3Y6OuOWChosSKnMVLWeK0Ckq40iuSsRp1uAA/pub?gid=0&single=true&output=csv';
+
+const TEAM_MAP = {
+  Mriganav: ['Mriganav','John','Ritam'],
+  Sameer:   ['Sameer','Bhushan'],
+  Amrinder: ['Amrinder','Kuldip']
+};
+// All name variants that map to a lead (for data matching)
+const LEAD_VARIANTS = {
+  Mriganav: ['Mriganav','Mrignav'],
+  Sameer:   ['Sameer','Sameer '],
+  Amrinder: ['Amrinder','Amrindar']
+};
+const TC = {
+  Mriganav:{hex:'#4f8ef7',bg:'rgba(79,142,247,.15)',light:'rgba(79,142,247,.07)'},
+  Sameer:  {hex:'#36d9a0',bg:'rgba(54,217,160,.15)',light:'rgba(54,217,160,.07)'},
+  Amrinder:{hex:'#a78bfa',bg:'rgba(167,139,250,.15)',light:'rgba(167,139,250,.07)'}
+};
+/* ── MEETING TARGETS ──
+   48 meetings per ISR per year (1 Apr 2026 – 31 Mar 2027).
+   Reps who joined after 1 Apr get a pro-rated target from their joining date.
+   Edit JOIN_DATES (YYYY-MM-DD) when someone joins; anyone not listed is treated as joined on 1 Apr. */
+const ANNUAL_MTG_TARGET = 48;
+const TARGET_YEAR_START = new Date(2026,3,1);   // 1 Apr 2026
+const TARGET_YEAR_END   = new Date(2027,2,31);  // 31 Mar 2027
+const JOIN_DATES = {
+  'John':  '2026-06-03',
+  'Ritam': '2026-10-22'
+};
+function repTarget(name){
+  const DAY=864e5, yrDays=Math.round((TARGET_YEAR_END-TARGET_YEAR_START)/DAY)+1;
+  let start=TARGET_YEAR_START;
+  if(JOIN_DATES[name]){ const [y,m,d]=JOIN_DATES[name].split('-').map(Number); const j=new Date(y,m-1,d); if(j>start) start=j; }
+  const today=new Date(); const end=today<TARGET_YEAR_END?today:TARGET_YEAR_END;
+  const annual=ANNUAL_MTG_TARGET*Math.max(0,(TARGET_YEAR_END-start)/DAY+1)/yrDays;
+  const toDate=ANNUAL_MTG_TARGET*Math.max(0,(end-start)/DAY+1)/yrDays;
+  return {annual:Math.round(annual), toDate:Math.max(1,Math.round(toDate)), joined:start};
+}
+
+const COLORS=[
+  {hex:'#4f8ef7',bg:'rgba(79,142,247,.2)'},
+  {hex:'#36d9a0',bg:'rgba(54,217,160,.2)'},
+  {hex:'#f7a84f',bg:'rgba(247,168,79,.2)'},
+  {hex:'#a78bfa',bg:'rgba(167,139,250,.2)'},
+  {hex:'#e05c6e',bg:'rgba(224,92,110,.2)'},
+  {hex:'#22d3ee',bg:'rgba(34,211,238,.2)'},
+  {hex:'#f472b6',bg:'rgba(244,114,182,.2)'},
+];
+
+let ALL=[],currentView='all',DS={type:'',filter:'All',extra:''};
+
+/* ── HELPERS ── */
+const N=v=>{const x=parseFloat(String(v).replace(/[^0-9.-]/g,''));return isNaN(x)?0:x;};
+const ini=s=>(s||'?').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+const getTeam=rep=>{
+  const r=(rep||'').trim();
+  for(const[l,m]of Object.entries(TEAM_MAP))if(m.includes(r))return l;
+  // Also check lead variants
+  for(const[l,vs]of Object.entries(LEAD_VARIANTS))if(vs.includes(r))return l;
+  return null;
+};
+const filtered=()=>{
+  if(currentView==='all') return ALL;
+  const members=TEAM_MAP[currentView]||[];
+  const variants=LEAD_VARIANTS[currentView]||[];
+  const allNames=[...members,...variants];
+  return ALL.filter(r=>allNames.includes((r[1]||'').trim()));
+};
+
+function formatTCV(v){
+  if(v>=1000000)return'$'+(v/1000000).toFixed(1)+'M';
+  if(v>=1000)return'$'+(v/1000).toFixed(0)+'K';
+  if(v>0)return'$'+v.toLocaleString();
+  return'—';
+}
+
+function parseTCV(s){
+  if(!s)return 0;
+  s=String(s).replace(/,/g,'').trim().toLowerCase().replace(/[$₹]/g,'');
+  if(s.includes('m'))return parseFloat(s)*1000000;
+  if(s.includes('k'))return parseFloat(s)*1000;
+  return parseFloat(s.replace(/[^0-9.]/g,''))||0;
+}
+
+/* ── STATUS ── */
+function setStatus(type,txt){
+  const d=document.getElementById('sdot'),t=document.getElementById('stxt');
+  d.className='sdot '+type; t.className='stxt '+type; t.textContent=txt;
+}
+
+/* ── CSV PARSER ── */
+function parseCSV(text){
+  // RFC-4180 parser: handles quoted fields containing commas, quotes and line breaks
+  const rows=[];let row=[],cur='',inQ=false;
+  const t=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(inQ){
+      if(c==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else inQ=false; }
+      else cur+=c;
+    } else if(c==='"') inQ=true;
+    else if(c===','){ row.push(cur.trim()); cur=''; }
+    else if(c==='\n'){ row.push(cur.trim()); cur=''; if(row.some(x=>x!==''))rows.push(row); row=[]; }
+    else cur+=c;
+  }
+  row.push(cur.trim()); if(row.some(x=>x!==''))rows.push(row);
+  return rows;
+}
+
+/* ── FETCH ── */
+async function init(){
+  setStatus('loading','Loading…');
+  document.getElementById('spinIco').classList.add('spin');
+  try{
+    const res=await fetch(CSV_URL);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const text=await res.text();
+    if(text.includes('ServiceLogin')||text.includes('<html'))
+      throw new Error('Sheet not public. File → Share → Publish to web → CSV.');
+    const rows=parseCSV(text);
+    // Row 0 is the header — skip it. Keep any row that has a rep name (col 1).
+    // Also include rows with blank date but valid rep (e.g. multi-meeting rows from same day)
+    ALL=rows.slice(1).filter(r=>{
+      const rep=(r[1]||'').trim();
+      return rep && rep!=='Rep Name' && rep!=='Date' && rep!=='';
+    });
+    // Reps who have left — their rows are credited to the team lead
+  const REP_ALIASES={ 'Aditya':'Sameer', 'Chaitra':'Mriganav', 'Chairtra':'Mriganav' };
+  ALL.forEach(r=>{ const n=(r[1]||'').trim(); if(REP_ALIASES[n]) r[1]=REP_ALIASES[n]; });
+  // Normalise outcome capitalisation variants
+    ALL=ALL.map(r=>{
+      if(r[14]) r[14]=r[14].trim()
+        .replace(/no.show/i,'No-show')
+        .replace(/^set$/i,'Set')
+        .replace(/^completed$/i,'Completed')
+        .replace(/^rescheduled$/i,'Rescheduled')
+        .replace(/^cancelled$/i,'Cancelled');
+      // Normalise rep name trailing spaces
+      if(r[1]) r[1]=r[1].trim();
+      if(r[2]) r[2]=r[2].trim();
+      return r;
+    });
+    const now=new Date();
+    document.getElementById('syncLbl').textContent='Synced '+now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    setStatus('live',`Live · ${ALL.length} rows`);
+    render();
+  }catch(e){
+    setStatus('err','Error: '+e.message);
+    document.getElementById('main').innerHTML=`<div class="empty"><div class="big">❌</div>
+      <p style="color:var(--red);">${e.message}</p></div>`;
+  }
+  document.getElementById('spinIco').classList.remove('spin');
+}
+
+/* ── VIEW SWITCH ── */
+function switchView(v){
+  currentView=v;
+  document.querySelectorAll('.vt').forEach((b,i)=>{
+    b.classList.toggle('active',['all','Mriganav','Sameer','Amrinder'][i]===v);
+  });
+  render();
+}
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function render(){
+  const rows=filtered();
+  const main=document.getElementById('main');
+  main.innerHTML='';
+
+  /* ── 1. TEAM CARDS (all view only) ── */
+  if(currentView==='all'){
+    const sec=document.createElement('div');
+    sec.innerHTML='<div class="sec-lbl">Team Overview — click a rep to drill in</div>';
+
+    // ── ANNUAL TARGETS BANNER ──
+    const TARGET_MTGS = 24; // per month
+    const TARGET_OPPS = 3;  // SAL CRM opps per month
+    // Months from April to now (Jul 2026 = month 7, Apr = month 4 → 4 months)
+    const now = new Date();
+    const monthsFromApril = (now.getFullYear()-2026)*12 + now.getMonth() - 3; // Apr=3
+    const mCount = Math.max(monthsFromApril, 1);
+    const cumMtgTarget = TARGET_MTGS * mCount;
+    const cumOppTarget = TARGET_OPPS * mCount;
+    const allMtgs = ALL.reduce((s,r)=>s+N(r[8]),0);
+    const allOpps = ALL.reduce((s,r)=>s+N(r[16]),0);
+    const mtgPct  = Math.min(Math.round(allMtgs/cumMtgTarget*100),100);
+    const oppPct  = Math.min(Math.round(allOpps/cumOppTarget*100),100);
+    const mtgCol  = mtgPct>=80?'#36d9a0':mtgPct>=50?'#f7a84f':'#e05c6e';
+    const oppCol  = oppPct>=80?'#36d9a0':oppPct>=50?'#f7a84f':'#e05c6e';
+
+    const targetBanner=document.createElement('div');
+    targetBanner.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;';
+    targetBanner.innerHTML=`
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;background:${mtgCol};"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div>
+            <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;">📅 Meetings Booked · April till Date</div>
+            <div style="display:flex;align-items:baseline;gap:8px;">
+              <span style="font-size:28px;font-weight:800;font-family:var(--mono);color:${mtgCol};">${allMtgs}</span>
+              <span style="font-size:13px;color:var(--muted);">/ ${cumMtgTarget} target</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:22px;font-weight:800;font-family:var(--mono);color:${mtgCol};">${mtgPct}%</div>
+            <div style="font-size:10px;color:var(--muted);">of target</div>
+          </div>
+        </div>
+        <div style="background:var(--bg);border-radius:4px;height:7px;overflow:hidden;">
+          <div style="height:100%;width:${mtgPct}%;background:${mtgCol};border-radius:4px;transition:width .8s ease;"></div>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:6px;">${TARGET_MTGS} meetings/month target · ${mCount} month${mCount!==1?'s':''} tracked</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0;background:${oppCol};"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div>
+            <div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;">☁️ Sales Accepted CRM Opportunities · April till Date</div>
+            <div style="display:flex;align-items:baseline;gap:8px;">
+              <span style="font-size:28px;font-weight:800;font-family:var(--mono);color:${oppCol};">${allOpps||0}</span>
+              <span style="font-size:13px;color:var(--muted);">/ ${cumOppTarget} target</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:22px;font-weight:800;font-family:var(--mono);color:${oppCol};">${oppPct}%</div>
+            <div style="font-size:10px;color:var(--muted);">of target</div>
+          </div>
+        </div>
+        <div style="background:var(--bg);border-radius:4px;height:7px;overflow:hidden;">
+          <div style="height:100%;width:${oppPct}%;background:${oppCol};border-radius:4px;transition:width .8s ease;"></div>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:6px;">${TARGET_OPPS} SAL opps/month target · ${mCount} month${mCount!==1?'s':''} tracked</div>
+      </div>`;
+    sec.appendChild(targetBanner);
+
+    const grid=document.createElement('div');
+    grid.className='team-grid';
+    for(const[lead,members]of Object.entries(TEAM_MAP)){
+      const tc=TC[lead];
+      const variants=LEAD_VARIANTS[lead]||[lead];
+      const allNames=[...members,...variants];
+      const lr=ALL.filter(r=>allNames.includes((r[1]||'').trim()));
+      const M=lr.reduce((s,r)=>s+N(r[8]),0);
+      const C=lr.reduce((s,r)=>s+N(r[4]),0);
+      const E=lr.reduce((s,r)=>s+N(r[5]),0);
+      const Op=lr.reduce((s,r)=>s+N(r[16]),0);
+      const Tv=lr.reduce((s,r)=>s+parseTCV(r[17]),0);
+      // Only non-lead reps as chips
+      const repOnly=members.filter(rep=>!variants.includes(rep));
+      const chips=repOnly.map(rep=>{
+        const m=ALL.filter(r=>(r[1]||'').trim()===rep).reduce((s,r)=>s+N(r[8]),0);
+        return`<span class="rchip" onclick="openDrawer('rep','${rep}')">
+          <span class="rcdot" style="background:var(--muted);"></span>
+          ${rep}
+          <span style="color:${tc.hex};font-family:var(--mono);font-weight:700;margin-left:2px;">${m}</span>
+        </span>`;
+      }).join('');
+      const leadM=ALL.filter(r=>variants.includes((r[1]||'').trim())).reduce((s,r)=>s+N(r[8]),0);
+      const leadChip=`<span class="rchip" onclick="openDrawer('rep','${lead}')" style="border-color:${tc.hex}66;">
+          <span style="font-size:10px;">👑</span>
+          ${lead}
+          <span style="color:${tc.hex};font-family:var(--mono);font-weight:700;margin-left:2px;">${leadM}</span>
+        </span>`;
+      grid.innerHTML+=`<div class="tcard" style="border-color:${tc.hex}44;">
+        <div class="tcard-head" style="background:${tc.light};cursor:pointer;" onclick="openDrawer('rep','${lead}')">
+          <div class="tav" style="background:${tc.bg};color:${tc.hex};">${ini(lead)}</div>
+          <div><div class="tname">${lead} 👑</div><div class="tsub">Team Lead · ${repOnly.length} rep${repOnly.length!==1?'s':''} · click to drill in</div></div>
+        </div>
+        <div class="tstats">
+          <div class="ts"><div class="ts-val" style="color:${tc.hex};">${M}</div><div class="ts-lbl">Meetings</div></div>
+          <div class="ts"><div class="ts-val" style="color:var(--green);">${C.toLocaleString()}</div><div class="ts-lbl">Calls</div></div>
+          <div class="ts"><div class="ts-val" style="color:var(--orange);">${E.toLocaleString()}</div><div class="ts-lbl">Emails</div></div>
+          <div class="ts"><div class="ts-val" style="color:var(--purple);">${Op||'—'}</div><div class="ts-lbl">Opps</div></div>
+          <div class="ts"><div class="ts-val" style="color:var(--teal);font-size:13px;">${formatTCV(Tv)}</div><div class="ts-lbl">TCV</div></div>
+        </div>
+        <div class="treps">${leadChip}${chips}</div>
+      </div>`;
+    }
+    sec.appendChild(grid);
+    main.appendChild(sec);
+  }
+
+  /* ── 2. KPI ROW 1 — primary metrics (top) ── */
+  const totM=rows.reduce((s,r)=>s+N(r[8]),0);
+  const totC=rows.reduce((s,r)=>s+N(r[4]),0);
+  const totE=rows.reduce((s,r)=>s+N(r[5]),0);
+  const totLI=rows.reduce((s,r)=>s+N(r[6]),0);
+  const totCon=rows.reduce((s,r)=>s+N(r[7]),0);
+  const reps=[...new Set(rows.map(r=>r[1]).filter(Boolean))];
+  const totOpps=rows.reduce((s,r)=>s+N(r[16]),0);
+  const totTCV=rows.reduce((s,r)=>s+parseTCV(r[17]),0);
+  const totSFDC=rows.filter(r=>r[18]&&r[18].trim()).length;
+  const mtgRows=rows.filter(r=>N(r[8])>0||(r[10]&&r[10].trim()));
+  const comp=mtgRows.filter(r=>r[14]==='Completed').length;
+  const noshow=mtgRows.filter(r=>r[14]==='No-show').length;
+  const showRate=mtgRows.length?Math.round(comp/mtgRows.length*100):0;
+
+  const row1=document.createElement('div');
+  row1.innerHTML='<div class="sec-lbl">Key Metrics — click any card to drill in</div>';
+  const g1=document.createElement('div');
+  g1.className='kpi-row cols4';
+  g1.innerHTML=`
+    ${kpiHTML('Meetings Booked · Apr till Date','📅',totM,'#4f8ef7',`From ${rows.length} entries`,'See all meetings','meetings')}
+    ${kpiHTML('Opportunities','☁️',totOpps||'—','#a78bfa','Marked in Salesforce','See opps','opps')}
+    ${kpiHTML('SFDC Entries','🔵',totSFDC,'#22d3ee','Rows with SFDC ID','See SFDC log','sfdc')}
+    ${kpiHTML('Total Contract Value','💰',formatTCV(totTCV),'#36d9a0','USD pipeline','TCV breakdown','tcv')}
+  `;
+  row1.appendChild(g1);
+  main.appendChild(row1);
+
+  /* ── 2b. MEETINGS BY BU ── */
+  const BUS=[
+    {k:'BFSI',name:'Banking, Financial Services & Insurance',icon:'🏦',hex:'#4f8ef7'},
+    {k:'HTM', name:'Hi-Tech & Manufacturing',icon:'💻',hex:'#a78bfa'},
+    {k:'RCS', name:'Retail & Consumer Services',icon:'🛍️',hex:'#f7a84f'},
+    {k:'HLS', name:'Healthcare & Life Sciences',icon:'🩺',hex:'#36d9a0'}
+  ];
+  const buOf=r=>(r[10]||'').trim().toUpperCase();
+  const buTot=BUS.reduce((s,b)=>s+rows.filter(r=>buOf(r)===b.k).reduce((x,r)=>x+N(r[8]),0),0);
+  const rowBU=document.createElement('div');
+  rowBU.innerHTML='<div class="sec-lbl">Meetings by BU — click a BU to drill in</div>';
+  const gBU=document.createElement('div');
+  gBU.className='kpi-row cols4';
+  gBU.innerHTML=BUS.map(b=>{
+    const br=rows.filter(r=>buOf(r)===b.k);
+    const m=br.reduce((s,r)=>s+N(r[8]),0);
+    const pct=buTot?Math.round(m/buTot*100):0;
+    const split=Object.keys(TEAM_MAP).map(t=>{
+      const v=br.filter(r=>getTeam(r[1])===t).reduce((s,r)=>s+N(r[8]),0);
+      return v?`<span style="color:${TC[t].hex};">${t} <b>${v}</b></span>`:'';
+    }).filter(Boolean).join(' · ');
+    return `<div class="kpi" onclick="openDrawer('bu','${b.k}')" style="border-top:3px solid ${b.hex};">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);">${b.icon} ${b.k}</div>
+        <div style="font-size:12px;font-weight:700;color:${b.hex};">${pct}%</div>
+      </div>
+      <div style="font-size:30px;font-weight:800;color:${b.hex};font-family:var(--mono);margin:6px 0 2px;">${m}</div>
+      <div style="font-size:11px;color:var(--muted);">${b.name}</div>
+      <div style="height:4px;background:var(--border);border-radius:3px;margin:10px 0 8px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${b.hex};"></div></div>
+      <div style="font-size:11px;color:var(--muted);">${split||'No meetings yet'}</div>
+    </div>`;
+  }).join('');
+  rowBU.appendChild(gBU);
+  main.appendChild(rowBU);
+
+  /* ── 3. KPI ROW 2 — activity metrics (below) ── */
+  const row2=document.createElement('div');
+  row2.innerHTML='<div class="sec-lbl">Activity</div>';
+  const g2=document.createElement('div');
+  g2.className='kpi-row cols5';
+  g2.innerHTML=`
+    ${kpiHTML('Calls Made','📞',totC.toLocaleString(),'#36d9a0',`Avg ${reps.length?Math.round(totC/reps.length):0}/rep`,'Call log','calls')}
+    ${kpiHTML('Emails Sent','📧',totE.toLocaleString(),'#f7a84f',`Across ${reps.length} reps`,'Email log','emails')}
+    ${kpiHTML('LinkedIn Msgs','💼',totLI.toLocaleString(),'#a78bfa','Direct outreach','LI log','linkedin')}
+    ${kpiHTML('Connects','🔗',totCon.toLocaleString(),'#22d3ee',`${totC?Math.round(totCon/totC*100):0}% connect rate`,'See detail','connects')}
+    ${kpiHTML('Show Rate','🎯',showRate+'%',showRate>=70?'#36d9a0':'#e05c6e',`${comp} completed · ${noshow} no-show`,'Meeting outcomes','outcomes')}
+  `;
+  row2.appendChild(g2);
+  main.appendChild(row2);
+
+  /* ── 4. MID ROW — leaderboard / campaigns / funnel ── */
+  const mid=document.createElement('div');
+  mid.className='mid-row';
+
+  // Leaderboard
+  const repMap={};
+  rows.forEach(r=>{
+    const nm=r[1];if(!nm)return;
+    if(!repMap[nm])repMap[nm]={calls:0,mtgs:0,emails:0,opps:0,tcv:0,team:getTeam(nm)||''};
+    repMap[nm].calls+=N(r[4]);repMap[nm].emails+=N(r[5]);
+    repMap[nm].mtgs+=N(r[8]);repMap[nm].opps+=N(r[16]);
+    repMap[nm].tcv+=parseTCV(r[17]);
+  });
+  Object.entries(repMap).forEach(([nm,d])=>{ const t=repTarget(nm); d.tgt=t.toDate; d.annual=t.annual; d.pct=d.mtgs/t.toDate; d.joined=t.joined; });
+  const sorted=Object.entries(repMap).sort((a,b)=>b[1].pct-a[1].pct||b[1].mtgs-a[1].mtgs);
+  const maxM=sorted.length?sorted[0][1].mtgs:1;
+  window._sorted=sorted;window._maxM=maxM;
+
+  let lbHTML=`<div class="panel"><div class="panel-hdr"><div class="panel-title">🏆 Leaderboard</div></div>
+    <table class="dtable"><thead><tr><th>#</th><th>Rep</th><th>Team</th><th>Mtgs</th><th title="Pro-rated target to date / full-year target">Target</th><th>Status</th></tr></thead><tbody>`;
+  sorted.forEach(([name,d],i)=>{
+    const p=d.pct;
+    let tag,tc2;
+    if(p>=1){tag='Ahead 🔥';tc2='tag-g';}
+    else if(p>=.8){tag='On track';tc2='tag-b';}
+    else if(p>=.5){tag='At risk';tc2='tag-o';}
+    else{tag='Needs help';tc2='tag-r';}
+    tag+=` · ${Math.round(p*100)}%`;
+    const c=COLORS[i%COLORS.length];
+    const tm=TC[d.team];
+    const isL=name===d.team;
+    lbHTML+=`<tr onclick="openDrawer('rep','${name.replace(/'/g,"\\'")}')">
+      <td style="color:var(--muted);font-weight:700;">${String(i+1).padStart(2,'0')}</td>
+      <td><div style="display:flex;align-items:center;">
+        <div class="av" style="background:${c.bg};color:${c.hex};">${ini(name)}</div>
+        <span style="font-weight:600;">${name}${isL?' 👑':''}</span></div></td>
+      <td><span class="tag" style="background:${tm?tm.bg:'rgba(122,133,160,.15)'};color:${tm?tm.hex:'var(--muted)'};">${d.team||'—'}</span></td>
+      <td class="mono" style="color:var(--green);">${d.mtgs}</td>
+      <td class="mono" style="color:var(--muted);white-space:nowrap;" title="Target to date ${d.tgt} · full-year ${d.annual}${d.joined>TARGET_YEAR_START?' (joined '+d.joined.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+')':''}">${d.tgt} <span style="opacity:.6;">/ ${d.annual}</span></td>
+      <td><span class="tag ${tc2}">${tag}</span></td>
+    </tr>`;
+  });
+  lbHTML+='</tbody></table></div>';
+
+  // Campaign bars — only show campaigns with at least 1 meeting booked
+  const campMap={};
+  rows.forEach(r=>{const c=r[3]?.trim();if(!c||c==='Leave')return;if(!campMap[c])campMap[c]=0;campMap[c]+=N(r[8]);});
+  const camps=Object.entries(campMap).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  const maxC=camps.length?camps[0][1]:1;
+  window._camps=camps;
+  let campHTML=`<div class="panel"><div class="panel-hdr"><div class="panel-title">📣 Active Campaigns — click to drill</div></div><div class="bar-chart">`;
+  camps.forEach(([name,val],i)=>{
+    const col=COLORS[i%COLORS.length].hex;
+    campHTML+=`<div class="bar-row" onclick="openDrawer('campaign','${name.replace(/'/g,"\\'")}')">
+      <div class="bar-lbl" title="${name}">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${maxC?val/maxC*100:0}%;background:${col};"></div></div>
+      <div class="bar-num" style="color:${col};">${val}</div>
+    </div>`;
+  });
+  if(!camps.length)campHTML+='<div class="empty"><p>No meetings booked yet on any campaign</p></div>';
+  campHTML+='</div></div>';
+
+  // Funnel
+  const totCont=rows.reduce((s,r)=>s+N(r[4])+N(r[5])+N(r[6]),0);
+  const fSteps=[
+    {icon:'📞',name:'Contacted',sub:'Calls+Emails+LinkedIn',val:totCont,color:'var(--accent)',key:'contacted'},
+    {icon:'🔗',name:'Connects',sub:'Prospects answered',val:totCon,color:'var(--teal)',key:'connects'},
+    {icon:'📅',name:'Meetings Booked',sub:'Discovery/demo set',val:totM,color:'var(--green)',key:'meetings'},
+    {icon:'✅',name:'Completed',sub:'Meeting happened',val:comp,color:'var(--orange)',key:'outcomes'},
+  ];
+  let funHTML=`<div class="panel"><div class="panel-hdr"><div class="panel-title">🔁 Pipeline Funnel</div></div><div class="funnel">`;
+  fSteps.forEach((s,i)=>{
+    if(i>0){const pct=fSteps[i-1].val?Math.round(s.val/fSteps[i-1].val*100):0;
+      funHTML+=`<div class="f-conv">↓ ${pct}% conversion</div>`;}
+    funHTML+=`<div class="f-step" onclick="openDrawer('funnel','${s.key}')">
+      <div class="f-icon">${s.icon}</div>
+      <div class="f-info"><div class="f-name">${s.name}</div><div class="f-sub">${s.sub}</div></div>
+      <div class="f-num" style="color:${s.color};">${s.val.toLocaleString()}</div>
+      <span class="f-arr">→</span>
+    </div>`;
+  });
+  funHTML+='</div></div>';
+
+  mid.innerHTML=lbHTML+campHTML+funHTML;
+  main.appendChild(mid);
+
+  /* ── 5. BOT ROW — meetings log + alerts ── */
+  const bot=document.createElement('div');
+  bot.className='bot-row';
+
+  const allMtgs=rows.filter(r=>N(r[8])>0||(r[10]&&r[10].trim())).sort(byRecent);
+  let mtgHTML=`<div class="panel"><div class="panel-hdr"><div class="panel-title">📅 Meetings Log</div></div><div class="mtg-list">`;
+  if(!allMtgs.length){mtgHTML+='<div class="empty"><div class="big">📅</div><p>No meetings yet</p></div>';}
+  else{
+    allMtgs.slice(0,30).forEach(r=>{
+      const out=r[14]||'Set';
+      let dot='var(--accent)';
+      if(out==='Completed')dot='var(--green)';
+      else if(out==='No-show')dot='var(--red)';
+      else if(out==='Rescheduled')dot='var(--orange)';
+      else if(out==='Cancelled')dot='var(--muted)';
+      const tm=getTeam(r[1]);const tc=tm?TC[tm]:null;
+      const sfdc=r[18]?.trim();
+      mtgHTML+=`<div class="mtg-item">
+        <div class="mtg-dot" style="background:${dot};margin-top:5px;"></div>
+        <div class="mtg-body">
+          <div class="mtg-title">${r[11]||'—'} · <span style="color:var(--muted);font-weight:400;">${r[10]||'—'}</span></div>
+          <div class="mtg-meta"><span style="color:${tc?tc.hex:'var(--muted)'};">${r[1]}</span> · ${r[3]||'—'} · ${r[9]||'—'} · <strong style="color:${dot};">${out}</strong>${sfdc?` · <span style="color:var(--teal);font-size:10px;">SFDC✓</span>`:''}</div>
+          ${r[15]?`<div class="mtg-meta" style="margin-top:2px;">📌 ${r[15]}</div>`:''}
+        </div>
+      </div>`;
+    });
+  }
+  mtgHTML+='</div></div>';
+
+  // Alerts
+  const als=[];
+  sorted.forEach(([name,d])=>{
+    if(maxM>0&&d.mtgs/maxM<0.4&&d.calls>0)
+      als.push({t:'danger',i:'🚨',txt:`${name} — only ${d.mtgs} meeting${d.mtgs!==1?'s':''} from ${d.calls} calls`,s:'Coaching needed'});
+  });
+  if(showRate<70&&mtgRows.length>0)
+    als.push({t:'warn',i:'⚠️',txt:`Show rate is ${showRate}% (target 70%+)`,s:'Check confirmation reminders'});
+  if(camps.length)
+    als.push({t:'ok',i:'🎯',txt:`Top campaign: "${camps[0][0]}" — ${camps[0][1]} meetings`,s:'Consider scaling this campaign'});
+  const sfdcMissing=allMtgs.filter(r=>r[14]==='Completed'&&(!r[18]||!r[18].trim()));
+  if(sfdcMissing.length)
+    als.push({t:'warn',i:'☁️',txt:`${sfdcMissing.length} completed meeting${sfdcMissing.length!==1?'s':''} missing SFDC ID`,s:'Please update Salesforce records'});
+  if(totTCV>0)
+    als.push({t:'ok',i:'💰',txt:`${formatTCV(totTCV)} total pipeline from ${rows.filter(r=>parseTCV(r[17])>0).length} entries`,s:'Keep updating TCV as deals progress'});
+
+  let alertHTML='<div class="panel"><div class="panel-hdr"><div class="panel-title">⚡ Manager Alerts</div></div><div class="alerts">';
+  if(!als.length)alertHTML+='<div class="empty"><p>All good! No alerts.</p></div>';
+  als.forEach(a=>{
+    alertHTML+=`<div class="alert ${a.t}">
+      <span style="font-size:15px;">${a.i}</span>
+      <div><div class="alert-body">${a.txt}</div><div class="alert-sub">${a.s}</div></div>
+    </div>`;
+  });
+  alertHTML+='</div></div>';
+
+  bot.innerHTML=mtgHTML+alertHTML;
+  main.appendChild(bot);
+
+  /* ── 6. ACTIVITY BARS ── */
+  const actDiv=document.createElement('div');
+  actDiv.className='panel';
+  const maxCall=sorted.length?Math.max(...sorted.map(([,d])=>d.calls)):1;
+  const maxMtg2=sorted.length?Math.max(...sorted.map(([,d])=>d.mtgs)):1;
+  let actHTML=`<div class="panel-hdr"><div class="panel-title">📊 Activity by Rep</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;">
+    <div><div class="sec-lbl" style="margin-bottom:10px;">Calls</div><div class="bar-chart" id="callBars">`;
+  sorted.forEach(([name,d],i)=>{
+    const tm=getTeam(name);const tc=tm?TC[tm]:null;
+    const col=tc?tc.hex:COLORS[i%COLORS.length].hex;
+    actHTML+=`<div class="bar-row" onclick="openDrawer('rep','${name.replace(/'/g,"\\'")}')">
+      <div class="bar-lbl">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${maxCall?d.calls/maxCall*100:0}%;background:${col};"></div></div>
+      <div class="bar-num" style="color:${col};">${d.calls}</div>
+    </div>`;
+  });
+  actHTML+=`</div></div><div><div class="sec-lbl" style="margin-bottom:10px;">Meetings</div><div class="bar-chart">`;
+  sorted.forEach(([name,d],i)=>{
+    const tm=getTeam(name);const tc=tm?TC[tm]:null;
+    const col=tc?tc.hex:COLORS[i%COLORS.length].hex;
+    actHTML+=`<div class="bar-row" onclick="openDrawer('rep','${name.replace(/'/g,"\\'")}')">
+      <div class="bar-lbl">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${maxMtg2?d.mtgs/maxMtg2*100:0}%;background:${col};"></div></div>
+      <div class="bar-num" style="color:${col};">${d.mtgs}</div>
+    </div>`;
+  });
+  actHTML+=`</div></div><div><div class="sec-lbl" style="margin-bottom:10px;">TCV</div><div class="bar-chart">`;
+  const sortedTCV=[...sorted].sort((a,b)=>b[1].tcv-a[1].tcv);
+  const maxTCV=sortedTCV.length?Math.max(...sortedTCV.map(([,d])=>d.tcv)):1;
+  sortedTCV.forEach(([name,d],i)=>{
+    const tm=getTeam(name);const tc=tm?TC[tm]:null;
+    const col=tc?tc.hex:COLORS[i%COLORS.length].hex;
+    if(d.tcv<=0)return;
+    actHTML+=`<div class="bar-row" onclick="openDrawer('rep','${name.replace(/'/g,"\\'")}')">
+      <div class="bar-lbl">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${maxTCV?d.tcv/maxTCV*100:0}%;background:${col};"></div></div>
+      <div class="bar-num" style="color:${col};font-size:10px;">${formatTCV(d.tcv)}</div>
+    </div>`;
+  });
+  actHTML+='</div></div></div>';
+  actDiv.innerHTML=actHTML;
+  main.appendChild(actDiv);
+}
+
+/* ── KPI HTML HELPER ── */
+function kpiHTML(lbl,icon,val,color,sub,hint,type){
+  return`<div class="kpi" onclick="openDrawer('${type}','')">
+    <div class="kpi-bar" style="background:${color};"></div>
+    <div class="kpi-lbl">${icon} ${lbl}</div>
+    <div class="kpi-val" style="color:${color};">${val}</div>
+    <div class="kpi-sub">${sub}</div>
+    <div class="kpi-hint">👆 ${hint}</div>
+  </div>`;
+}
+
+/* ══════════════════════════════════════════
+   DRAWER
+══════════════════════════════════════════ */
+function openDrawer(type,extra){
+  DS={type,filter:'All',extra};
+  renderDrawer();
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+
+function obadge(o){
+  const m={Set:'ob-set',Completed:'ob-completed','No-show':'ob-noshow',Rescheduled:'ob-rescheduled',Cancelled:'ob-cancelled'};
+  return`<span class="obadge ${m[o]||'ob-set'}">${o||'Set'}</span>`;
+}
+
+function addFilters(opts,getCnt){
+  const el=document.getElementById('dfilters');
+  opts.forEach(o=>{
+    const p=document.createElement('span');
+    p.className='fpill'+(DS.filter===o?' active':'');
+    const c=getCnt(o);
+    p.textContent=o+(c!==null?` (${c})`:'');
+    p.onclick=()=>{DS.filter=o;renderDrawer();};
+    el.appendChild(p);
+  });
+}
+
+// Meeting date for sorting: Meeting Date column, else entry Date. M/D/YYYY. Obvious year typos (e.g. 2018) treated as 2026.
+function mtgTime(r){
+  const raw=((r[9]||'').trim())||((r[0]||'').trim());
+  const m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(!m) return 0;
+  let y=+m[3]; if(y<100) y+=2000; if(y<2025) y=2026;
+  let mo=+m[1], da=+m[2];
+  if(mo>12 && da<=12){ [mo,da]=[da,mo]; }            // typed day-first, e.g. 28/06/2026
+  let t=new Date(y,mo-1,da).getTime();
+  const swapped=da<=12?new Date(y,da-1,mo).getTime():null;
+  if(t>Date.now() && swapped && swapped<=Date.now()) t=swapped; // future M/D but valid past D/M
+  return t;
+}
+const byRecent=(a,b)=>mtgTime(b)-mtgTime(a);
+
+function mtgTable(rows){
+  rows=[...rows].sort(byRecent);
+  if(!rows.length)return`<div class="empty"><div class="big">📅</div><p>No meetings match this filter.</p></div>`;
+  return`<table class="xtable"><thead><tr>
+    <th>Date</th><th>Rep</th><th>Prospect</th><th>Company</th><th>Title</th>
+    <th>Mtg Date</th><th>Campaign</th><th>Outcome</th><th>TCV</th><th>SFDC ID</th><th>Notes</th>
+  </tr></thead><tbody>${rows.map(r=>{
+    const tm=getTeam(r[1]);const tc=tm?TC[tm]:null;
+    return`<tr>
+      <td style="white-space:nowrap;">${r[0]||'—'}</td>
+      <td style="font-weight:600;color:${tc?tc.hex:'var(--text)'};">${r[1]||'—'}</td>
+      <td style="font-weight:600;">${r[11]||'—'}</td>
+      <td>${r[10]||'—'}</td>
+      <td style="color:var(--muted);font-size:11px;max-width:140px;">${r[12]||'—'}</td>
+      <td style="font-family:var(--mono);font-size:11px;white-space:nowrap;">${r[9]||'—'}</td>
+      <td><span class="tag tag-b" style="font-size:10px;">${r[3]||'—'}</span></td>
+      <td>${obadge(r[14])}</td>
+      <td style="color:var(--green);font-family:var(--mono);font-size:11px;">${r[17]||'—'}</td>
+      <td style="color:var(--teal);font-size:10px;max-width:120px;word-break:break-all;">${r[18]||'—'}</td>
+      <td style="color:var(--muted);font-size:11px;max-width:140px;">${r[15]||'—'}</td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function renderDrawer(){
+  const{type,filter,extra}=DS;
+  document.getElementById('dfilters').innerHTML='';
+  document.getElementById('dstats').innerHTML='';
+  document.getElementById('dbody').innerHTML='';
+  const base=filtered();
+
+  if(type==='meetings'||type==='outcomes'||type==='funnel'&&extra==='meetings'||type==='funnel'&&extra==='outcomes'){
+    document.getElementById('dtitle').textContent='📅 Meetings Log';
+    const mtgs=base.filter(r=>N(r[8])>0||(r[10]&&r[10].trim()));
+    const outs=['All','Completed','Set','No-show','Rescheduled','Cancelled'];
+    addFilters(outs,o=>o==='All'?mtgs.length:mtgs.filter(r=>(r[14]||'Set')===o).length);
+    const filt=filter==='All'?mtgs:mtgs.filter(r=>(r[14]||'Set')===filter);
+    const comp=mtgs.filter(r=>r[14]==='Completed').length;
+    const ns=mtgs.filter(r=>r[14]==='No-show').length;
+    document.getElementById('dstats').innerHTML=`
+      <div class="dst"><div class="dst-val" style="color:var(--accent)">${mtgs.length}</div><div class="dst-lbl">Total</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--green)">${comp}</div><div class="dst-lbl">Completed</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--red)">${ns}</div><div class="dst-lbl">No-show</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--muted)">${mtgs.length?Math.round(comp/mtgs.length*100):0}%</div><div class="dst-lbl">Show Rate</div></div>`;
+    document.getElementById('dbody').innerHTML=mtgTable(filt);
+  }
+
+  else if(type==='rep'){
+    const name=extra;
+    const tm=getTeam(name);const tc=tm?TC[tm]:null;
+    const isL=name===tm;
+    document.getElementById('dtitle').textContent=`${isL?'👑':'👤'} ${name}${tm?' — Team '+tm:''}`;
+    const repRows=ALL.filter(r=>r[1]===name);
+    const mtgRows=repRows.filter(r=>N(r[8])>0||(r[10]&&r[10].trim()));
+    addFilters(['All','Meetings','Daily Log'],()=>null);
+    const M=repRows.reduce((s,r)=>s+N(r[8]),0),C=repRows.reduce((s,r)=>s+N(r[4]),0);
+    const E=repRows.reduce((s,r)=>s+N(r[5]),0),Tv=repRows.reduce((s,r)=>s+parseTCV(r[17]),0);
+    document.getElementById('dstats').innerHTML=`
+      <div class="dst"><div class="dst-val" style="color:${tc?tc.hex:'var(--accent)'};">${M}</div><div class="dst-lbl">Meetings</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--green)">${C.toLocaleString()}</div><div class="dst-lbl">Calls</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--orange)">${E.toLocaleString()}</div><div class="dst-lbl">Emails</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--teal)">${formatTCV(Tv)}</div><div class="dst-lbl">TCV</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--muted)">${repRows.length}</div><div class="dst-lbl">Days Logged</div></div>`;
+    const body=document.getElementById('dbody');
+    if(filter==='All'||filter==='Meetings'){
+      body.innerHTML+=`<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;">Meetings (${mtgRows.length})</div>`;
+      body.innerHTML+=mtgTable(mtgRows);
+    }
+    if(filter==='All'||filter==='Daily Log'){
+      body.innerHTML+=`<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:20px 0 10px;">Daily Log</div>
+      <table class="xtable"><thead><tr><th>Date</th><th>Campaign</th><th>Calls</th><th>Emails</th><th>LI</th><th>Connects</th><th>Meetings</th></tr></thead>
+      <tbody>${repRows.map(r=>`<tr>
+        <td>${r[0]}</td>
+        <td><span class="tag tag-b" style="font-size:10px;">${r[3]||'—'}</span></td>
+        <td class="mono" style="color:var(--green);">${N(r[4])}</td>
+        <td class="mono" style="color:var(--orange);">${N(r[5])}</td>
+        <td class="mono" style="color:var(--purple);">${N(r[6])}</td>
+        <td class="mono" style="color:var(--teal);">${N(r[7])}</td>
+        <td class="mono" style="color:var(--green);font-weight:700;">${N(r[8])}</td>
+      </tr>`).join('')}</tbody></table>`;
+    }
+  }
+
+  else if(type==='bu'){
+    const bu=extra;
+    document.getElementById('dtitle').textContent=`🏢 ${bu} — Meetings`;
+    const br=base.filter(r=>(r[10]||'').trim().toUpperCase()===bu);
+    const mr=br.filter(r=>N(r[8])>0);
+    const rps=[...new Set(mr.map(r=>r[1]))];
+    addFilters(['All',...rps],o=>o==='All'?mr.length:mr.filter(r=>r[1]===o).length);
+    const filt=filter==='All'?mr:mr.filter(r=>r[1]===filter);
+    document.getElementById('dstats').innerHTML=`
+      <div class="dst"><div class="dst-val" style="color:var(--accent)">${mr.reduce((s,r)=>s+N(r[8]),0)}</div><div class="dst-lbl">Meetings</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--green)">${new Set(mr.map(r=>(r[11]||'').trim()).filter(Boolean)).size}</div><div class="dst-lbl">Companies</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--purple)">${rps.length}</div><div class="dst-lbl">Reps</div></div>`;
+    document.getElementById('dbody').innerHTML=mtgTable(filt);
+  }
+
+  else if(type==='campaign'){
+    const camp=extra;
+    document.getElementById('dtitle').textContent=`📣 ${camp}`;
+    const cr=base.filter(r=>r[3]?.trim()===camp);
+    const mr=cr.filter(r=>N(r[8])>0||(r[10]&&r[10].trim()));
+    const rps=[...new Set(cr.map(r=>r[1]))];
+    addFilters(['All',...rps],o=>o==='All'?mr.length:mr.filter(r=>r[1]===o).length);
+    const filt=filter==='All'?mr:mr.filter(r=>r[1]===filter);
+    document.getElementById('dstats').innerHTML=`
+      <div class="dst"><div class="dst-val" style="color:var(--accent)">${cr.reduce((s,r)=>s+N(r[8]),0)}</div><div class="dst-lbl">Meetings</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--green)">${cr.reduce((s,r)=>s+N(r[4]),0).toLocaleString()}</div><div class="dst-lbl">Calls</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--purple)">${rps.length}</div><div class="dst-lbl">Reps</div></div>`;
+    document.getElementById('dbody').innerHTML=mtgTable(filt);
+  }
+
+  else if(type==='opps'){
+    document.getElementById('dtitle').textContent='☁️ Opportunities in Salesforce';
+    const or=base.filter(r=>N(r[16])>0||r[18]?.trim());
+    addFilters(['All',...[...new Set(or.map(r=>r[1]))]],o=>o==='All'?or.length:or.filter(r=>r[1]===o).length);
+    const filt=filter==='All'?or:or.filter(r=>r[1]===filter);
+    document.getElementById('dstats').innerHTML=`
+      <div class="dst"><div class="dst-val" style="color:var(--purple)">${or.reduce((s,r)=>s+N(r[16]),0)||or.length}</div><div class="dst-lbl">Total Opps</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--teal)">${or.filter(r=>r[18]?.trim()).length}</div><div class="dst-lbl">With SFDC ID</div></div>`;
+    document.getElementById('dbody').innerHTML=`<table class="xtable"><thead><tr>
+      <th>Date</th><th>Rep</th><th>Company</th><th>Contact</th><th>Outcome</th><th>Opps</th><th>TCV</th><th>SFDC ID</th><th>Notes</th>
+    </tr></thead><tbody>${filt.map(r=>{
+      const tm=getTeam(r[1]);const tc=tm?TC[tm]:null;
+      return`<tr>
+        <td>${r[0]||'—'}</td><td style="font-weight:600;color:${tc?tc.hex:'var(--text)'};">${r[1]}</td>
+        <td>${r[10]||'—'}</td><td>${r[11]||'—'}</td>
+        <td>${obadge(r[14])}</td>
+        <td class="mono" style="color:var(--purple);">${N(r[16])||'—'}</td>
+        <td style="color:var(--green);font-family:var(--mono);">${r[17]||'—'}</td>
+        <td style="color:var(--teal);font-size:10px;">${r[18]||'—'}</td>
+        <td style="color:var(--muted);font-size:11px;">${r[15]||'—'}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  }
+
+  else if(type==='tcv'){
+    document.getElementById('dtitle').textContent='💰 TCV Breakdown';
+    const tr2=base.filter(r=>parseTCV(r[17])>0);
+    addFilters(['All',...[...new Set(tr2.map(r=>r[1]))]],o=>o==='All'?tr2.length:tr2.filter(r=>r[1]===o).length);
+    const filt=filter==='All'?tr2:tr2.filter(r=>r[1]===filter);
+    const tot=filt.reduce((s,r)=>s+parseTCV(r[17]),0);
+    document.getElementById('dstats').innerHTML=`
+      <div class="dst"><div class="dst-val" style="color:var(--green)">${formatTCV(tot)}</div><div class="dst-lbl">Total TCV</div></div>
+      <div class="dst"><div class="dst-val" style="color:var(--muted)">${filt.length}</div><div class="dst-lbl">Entries</div></div>`;
+    document.getElementById('dbody').innerHTML=`<table class="xtable"><thead><tr>
+      <th>Date</th><th>Rep</th><th>Company</th><th>Contact</th><th>Outcome</th><th>TCV</th><th>SFDC ID</th><th>Notes</th>
+    </tr></thead><tbody>${filt.map(r=>{
+      const tm=getTeam(r[1]);const tc=tm?TC[tm]:null;
+      return`<tr>
+        <td>${r[0]||'—'}</td><td style="font-weight:600;color:${tc?tc.hex:'var(--text)'};">${r[1]}</td>
+        <td>${r[10]||'—'}</td><td>${r[11]||'—'}</td>
+        <td>${obadge(r[14])}</td>
+        <td style="color:var(--green);font-family:var(--mono);font-weight:700;">${r[17]}</td>
+        <td style="color:var(--teal);font-size:10px;">${r[18]||'—'}</td>
+        <td style="color:var(--muted);font-size:11px;">${r[15]||'—'}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  }
+
+  else if(type==='sfdc'){
+    document.getElementById('dtitle').textContent='🔵 SFDC Entries';
+    const sr=base.filter(r=>r[18]?.trim());
+    document.getElementById('dstats').innerHTML=`<div class="dst"><div class="dst-val" style="color:var(--accent)">${sr.length}</div><div class="dst-lbl">Total</div></div>`;
+    document.getElementById('dbody').innerHTML=`<table class="xtable"><thead><tr>
+      <th>Date</th><th>Rep</th><th>Company</th><th>Contact</th><th>Outcome</th><th>TCV</th><th>SFDC ID</th>
+    </tr></thead><tbody>${sr.map(r=>{
+      const tm=getTeam(r[1]);const tc=tm?TC[tm]:null;
+      return`<tr>
+        <td>${r[0]||'—'}</td><td style="font-weight:600;color:${tc?tc.hex:'var(--text)'};">${r[1]}</td>
+        <td>${r[10]||'—'}</td><td>${r[11]||'—'}</td>
+        <td>${obadge(r[14])}</td>
+        <td style="color:var(--green);font-family:var(--mono);">${r[17]||'—'}</td>
+        <td style="color:var(--teal);font-size:11px;font-family:var(--mono);">${r[18]}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  }
+
+  else{
+    // Generic: calls/emails/linkedin/connects
+    const labels={calls:'📞 Call Log',emails:'📧 Email Log',linkedin:'💼 LinkedIn',connects:'🔗 Connects'};
+    const cols={calls:4,emails:5,linkedin:6,connects:7};
+    document.getElementById('dtitle').textContent=labels[type]||type;
+    const rps=[...new Set(base.map(r=>r[1]).filter(Boolean))].sort();
+    addFilters(['All',...rps],()=>null);
+    const filt=filter==='All'?base:base.filter(r=>r[1]===filter);
+    const col=cols[type]||4;
+    const tot=filt.reduce((s,r)=>s+N(r[col]),0);
+    document.getElementById('dstats').innerHTML=`<div class="dst"><div class="dst-val" style="color:var(--accent)">${tot.toLocaleString()}</div><div class="dst-lbl">Total</div></div>`;
+    document.getElementById('dbody').innerHTML=`<table class="xtable"><thead><tr>
+      <th>Date</th><th>Rep</th><th>Campaign</th><th>Count</th>
+    </tr></thead><tbody>${filt.map(r=>{
+      const tm=getTeam(r[1]);const tc=tm?TC[tm]:null;
+      return`<tr>
+        <td>${r[0]||'—'}</td>
+        <td style="font-weight:600;color:${tc?tc.hex:'var(--text)'};">${r[1]||'—'}</td>
+        <td><span class="tag tag-b" style="font-size:10px;">${r[3]||'—'}</span></td>
+        <td class="mono" style="color:var(--accent);">${N(r[col])}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  }
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+/* ── START ── */
+init();
+
+/* Auto-refresh every 5 min */
+setInterval(init, 5*60*1000);
+</script>
+</body>
+</html>
